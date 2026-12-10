@@ -1,80 +1,53 @@
 name: CI
 
+# One job on every pull request (Dependabot's included): module verify, gofmt, vet,
+# golangci-lint, the race-enabled tests and the build. A library with no deploy: main is not
+# re-checked after a merge, and releases are cut from a tested main.
 on:
-  push:
-    branches: [ main, develop ]
   pull_request:
-    branches: [ main, develop ]
+  workflow_dispatch:
+
+# A new push to a pull request cancels its previous run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
+  ci:
+    name: CI
+    runs-on: ubuntu-latest-arm64
+    timeout-minutes: 15
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
+      # Go version from go.mod.
       - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: '1.27'
-          cache: true
-          cache-dependency-path: go.sum
-
-      - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.14.0
-
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    needs: lint
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: '1.27'
-          cache: true
-          cache-dependency-path: go.sum
-
-      - name: Download dependencies
-        run: go mod download
+        uses: zarvhq/.github/actions/setup-go@v1 # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag -- org-owned, v1 moves on each reviewed release
 
       - name: Verify dependencies
         run: go mod verify
 
-      - name: Run tests
-        run: go test -v -race -coverprofile=coverage.out ./...
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -s -l .)
+          if [ -n "$unformatted" ]; then echo "::error::gofmt -s needed:"; echo "$unformatted"; exit 1; fi
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - name: go vet
+        run: go vet ./...
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          go-version: '1.27'
-          cache: true
-          cache-dependency-path: go.sum
+          version: v2.14.0
+
+      - name: Test
+        run: go test -race ./...
 
       - name: Build
-        run: go build -v ./...
-
-      - name: Check formatting
-        run: |
-          if [ "$(gofmt -s -l . | wc -l)" -gt 0 ]; then
-            echo "The following files are not formatted:"
-            gofmt -s -l .
-            exit 1
-          fi
-
-      - name: Run go vet
-        run: go vet ./...
+        run: go build ./...
