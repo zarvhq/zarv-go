@@ -17,6 +17,7 @@ jobs:
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
     uses: zarvhq/.github/.github/workflows/dependabot-auto-merge.yml@v1 # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag -- org-owned, v1 moves on each reviewed release
     with:
+      runner: ubuntu-24.04-arm # public repo: the org larger runners serve private repos only
       # Security updates only, as before.
       version-updates: false
     secrets:

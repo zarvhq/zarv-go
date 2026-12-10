@@ -21,5 +21,6 @@ jobs:
   housekeeping:
     uses: zarvhq/.github/.github/workflows/housekeeping.yml@v1 # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag -- org-owned, v1 moves on each reviewed release
     with:
+      runner: ubuntu-24.04-arm # public repo: the org larger runners serve private repos only
       dev-tag-pattern: ""
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
