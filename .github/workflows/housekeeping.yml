@@ -1,0 +1,25 @@
+name: Housekeeping
+
+# Weekly: the Actions caches of closed pull requests and deleted branches. No dev tags here
+# (consumers pin the release tags, which are never touched). Workflow run history is kept.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print what would be deleted, delete nothing
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read # cache pruning keeps the caches of open pull requests
+
+jobs:
+  housekeeping:
+    uses: zarvhq/.github/.github/workflows/housekeeping.yml@v1 # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag -- org-owned, v1 moves on each reviewed release
+    with:
+      dev-tag-pattern: ""
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
