@@ -65,6 +65,19 @@ import "github.com/zarvhq/zarv-go/pkg/ingestion"
 
 **[📖 Ver documentação completa →](pkg/ingestion/README.md)**
 
+### National id (CPF and CNPJ)
+
+```go
+import "github.com/zarvhq/zarv-go/pkg/nationalid"
+
+doc, kind, err := nationalid.Parse("12.ABC.345/01DE-35") // "12ABC34501DE35", nationalid.Company, nil
+```
+
+Validates a CPF or a CNPJ with the Receita Federal's check digits, the alphanumeric CNPJ included,
+and returns it without mask and in upper case. Every service validates through this package, so
+they all accept and refuse the same documents. `IsCPF`, `IsCNPJ`, `IsValid` and `Normalize` cover
+the cases that do not need the parsed value.
+
 ## 🤝 Contribuindo
 
 1. Faça um fork do projeto
