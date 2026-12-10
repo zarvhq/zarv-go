@@ -14,9 +14,10 @@ import (
 // Kind says whose document it is.
 type Kind string
 
+// Whose document it is: a CPF is a Person's, a CNPJ a Company's.
 const (
-	Person  Kind = "person"  // CPF
-	Company Kind = "company" // CNPJ
+	Person  Kind = "person"
+	Company Kind = "company"
 )
 
 // ErrInvalid never carries the document: it is personal data.
