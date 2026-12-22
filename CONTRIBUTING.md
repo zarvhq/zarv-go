@@ -1,99 +1,106 @@
 # Contributing to Zarv Go
 
-Obrigado por considerar contribuir com o Zarv Go! 🎉
+Thank you for considering a contribution to Zarv Go!
 
-## Como Contribuir
+## How to Contribute
 
-### Reportando Bugs
+### Reporting Bugs
 
-Se você encontrou um bug, por favor abra uma [issue](https://github.com/zarvhq/zarv-go/issues) com:
+If you found a bug, please open an [issue](https://github.com/zarvhq/zarv-go/issues) with:
 
-- Descrição clara do problema
-- Passos para reproduzir
-- Comportamento esperado vs. comportamento atual
-- Versão do Go e das dependências
-- Código de exemplo, se possível
+- A clear description of the problem
+- Steps to reproduce
+- Expected behavior vs. actual behavior
+- The Go version and the dependencies
+- Example code, if possible
 
-### Sugerindo Melhorias
+### Suggesting Improvements
 
-Sugestões de melhorias são bem-vindas! Abra uma [issue](https://github.com/zarvhq/zarv-go/issues) descrevendo:
+Suggestions are welcome! Open an [issue](https://github.com/zarvhq/zarv-go/issues) describing:
 
-- O problema que a melhoria resolve
-- Como a melhoria funcionaria
-- Exemplos de uso
+- The problem the improvement solves
+- How it would work
+- Usage examples
 
 ### Pull Requests
 
-1. Fork o repositório
-2. Crie uma branch a partir de `main`:
+1. Fork the repository
+2. Create a branch from `main`:
    ```bash
-   git checkout -b feature/minha-feature
+   git checkout -b feature/my-feature
    ```
 
-3. Faça suas alterações seguindo as convenções:
-   - Código limpo e bem documentado
-   - Comentários em inglês no código
-   - Documentação em português no README
-   - Siga as [Effective Go guidelines](https://golang.org/doc/effective_go.html)
+3. Make your changes following the conventions:
+   - Clean, well-documented code
+   - Code comments in American English
+   - Documentation in American English (see [Documentation](#documentation))
+   - Follow the [Effective Go guidelines](https://golang.org/doc/effective_go.html)
 
-4. Certifique-se de que o código está formatado:
+4. Make sure the code is formatted:
    ```bash
    go fmt ./...
    ```
 
-5. Execute os testes (quando disponíveis):
+5. Run the checks CI runs (`make ci` runs lint, tests and build; CI also runs `go vet` and tests with `-race`):
    ```bash
-   go test ./...
+   make ci
+   go test -race ./...
    ```
 
-6. Commit suas alterações com mensagens claras:
+6. Commit your changes with clear messages:
    ```bash
-   git commit -m "feat: adiciona nova funcionalidade X"
+   git commit -m "feat: add new feature X"
    ```
 
-7. Push para sua branch:
+7. Push your branch:
    ```bash
-   git push origin feature/minha-feature
+   git push origin feature/my-feature
    ```
 
-8. Abra um Pull Request
+8. Open a Pull Request
 
-### Convenções de Commit
+### Commit Conventions
 
-Usamos convenções semelhantes ao [Conventional Commits](https://www.conventionalcommits.org/):
+We use conventions similar to [Conventional Commits](https://www.conventionalcommits.org/):
 
-- `feat:` Nova funcionalidade
-- `fix:` Correção de bug
-- `docs:` Mudanças na documentação
-- `style:` Formatação, ponto e vírgula faltando, etc
-- `refactor:` Refatoração de código
-- `test:` Adição ou modificação de testes
-- `chore:` Tarefas de manutenção
+- `feat:` New feature
+- `fix:` Bug fix
+- `docs:` Documentation changes
+- `style:` Formatting, missing semicolons, etc.
+- `refactor:` Code refactoring
+- `test:` Adding or changing tests
+- `chore:` Maintenance tasks
 
-### Padrões de Código
+### Code Standards
 
-- Use `gofmt` para formatar o código
-- Siga as diretrizes do [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments)
-- Mantenha funções pequenas e focadas
-- Escreva testes para novas funcionalidades
-- Documente exports públicos com comentários GoDoc
+- Use `gofmt` to format the code
+- Follow the [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments)
+- Keep functions small and focused
+- Write tests for new features
+- Document exported identifiers with GoDoc comments
 
-### Documentação
+### Documentation
 
-- Todos os exports públicos devem ter comentários GoDoc
-- README deve ser atualizado para novas funcionalidades
-- Exemplos de uso são encorajados
+- All exported identifiers must have GoDoc comments
+- Update the README when you add a feature
+- Usage examples are encouraged
+- Every package under `pkg/` with Go code has a `README.md` with the required sections (Overview,
+  Usage, Configuration, API, Behavior), laid out as in
+  [docs/package-readme-template.md](docs/package-readme-template.md). `scripts/check-docs.sh`
+  enforces this in CI.
+- Write in American English, and use neutral names in examples (`orders`, `acme`, `example.com`):
+  this repository is public.
 
-## Código de Conduta
+## Code of Conduct
 
-Seja respeitoso e construtivo em todas as interações. Não toleramos:
+Be respectful and constructive in every interaction. We do not tolerate:
 
-- Linguagem ofensiva ou discriminatória
-- Assédio de qualquer tipo
-- Comportamento não profissional
+- Offensive or discriminatory language
+- Harassment of any kind
+- Unprofessional behavior
 
-## Dúvidas?
+## Questions?
 
-Se tiver dúvidas sobre como contribuir, sinta-se à vontade para abrir uma issue com a tag `question`.
+If you have questions about how to contribute, feel free to open an issue with the `question` label.
 
-Obrigado! 🙏
+Thank you!

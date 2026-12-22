@@ -1,16 +1,26 @@
 # ingestion
 
-Envia eventos ao gateway de ingestão da Zarv, que grava cada um na sua tabela
-`bronze`. O pacote é só a ponte: recebe o corpo atual do gateway, envia, e
-devolve a resposta do gateway como erro tipado. Não valida nem transforma o
-conteúdo do evento.
+Sends events to the Zarv ingestion gateway, which writes each one to its own `bronze` table.
 
 ```go
 import "github.com/zarvhq/zarv-go/pkg/ingestion"
+```
 
-client, err := ingestion.New(ingestion.Config{}) // o gateway interno, ou o das variáveis
+## Overview
+
+The package is only the bridge: it takes the gateway's current body, sends it, and returns the
+gateway's answer as a typed error. It does not validate or transform the content of the event.
+
+The gateway is internal to the cluster. A producer outside it needs network access agreed
+beforehand. The package carries no address: each service declares `ZARV_INGESTION_URL` in its own
+manifest.
+
+## Usage
+
+```go
+client, err := ingestion.New(ingestion.Config{}) // reads ZARV_INGESTION_URL and ZARV_INGESTION_KEY
 if err != nil {
-    log.Fatal(err) // nomeia a variável com valor inválido
+    log.Fatal(err) // names the variable with the invalid value
 }
 
 err = client.Send(ctx, ingestion.Event{
@@ -20,90 +30,93 @@ err = client.Send(ctx, ingestion.Event{
 })
 switch {
 case errors.Is(err, ingestion.ErrRefused):
-    // o gateway recusou: reenviar dá a mesma resposta
+    // the gateway refused the event: sending it again gets the same answer
 case errors.Is(err, ingestion.ErrUnavailable):
-    // o gateway não aceitou dentro das tentativas: pode reenviar depois
+    // the gateway did not accept it within the attempts: it can be sent again later
 }
 ```
 
-## Configuração
-
-| Variável | Campo do `Config` | |
-|---|---|---|
-| `ZARV_INGESTION_URL` | `URL` | URL base do gateway, `http` ou `https`. Obrigatória; sem caminho, usa `/v1/ingestion` |
-| `ZARV_INGESTION_KEY` | `Key` | Chave Bearer, só para um gateway que pede chave. Vazia, nenhum `Authorization` é enviado |
-
-O pacote não carrega endereço nenhum: cada serviço declara `ZARV_INGESTION_URL` no
-seu manifesto. O gateway interno não pede chave (`BREVIS_COMMUNICATION=internal`).
-
-O campo do `Config`, quando preenchido, vence a variável. `New` falha na
-partida se a URL faltar ou não for absoluta; a mensagem nomeia a variável e nunca
-mostra o valor.
-
-Opcionais: `HTTPClient` (padrão com timeout de 30s), `Logger` (padrão
-`slog.Default()`) e `MaxAttempts` (padrão 4, contando a primeira).
-
-## O evento
-
-`Event` é o corpo do gateway, campo a campo:
-
-| Campo | JSON | |
-|---|---|---|
-| `TableName` | `table_name` | Tabela `bronze` de destino. Obrigatório |
-| `Data` | `data` | O registro. Obrigatório |
-| `Operation` | `operation` | `INSERT`, `UPDATE` ou `DELETE`. Vazio é `INSERT` |
-| `Description` | `description` | Texto livre, gravado com a linha |
-| `UniqueKey` | `unique_key` | Campo de `Data` que identifica o registro. Vazio usa o padrão do gateway |
-
-Só `TableName` e `Data` são checados antes do envio (`ErrInvalidEvent`), porque
-sem eles não há requisição. O nome da tabela e a operação são do gateway julgar:
-um nome fora do padrão do stream volta como recusa, com o motivo. O `Data` do
-chamador nunca é alterado.
-
-## Erros
-
-| Erro | Quando | Reenviar? |
-|---|---|---|
-| `ErrInvalidEvent` | Sem `TableName` ou sem `Data`; nada foi enviado | Não, corrija o evento |
-| `*RefusedError` (`ErrRefused`) | 400, 401, 413, ou um 202 cujo corpo recusa o evento. Traz `Status` e `Reason`, as palavras do gateway | Não |
-| `*UnavailableError` (`ErrUnavailable`) | 503, 5xx, 429 ou erro de rede em todas as tentativas. Traz `Attempts`, o último `Status` e o último erro de rede | Sim, mais tarde |
-| erro do `ctx` | O contexto foi cancelado ou venceu | Decisão do chamador |
-
-**Um 202 não é sempre sucesso**: o gateway aceita a requisição e pode recusar o
-evento dentro dela. `Send` lê o corpo e devolve a recusa como erro. Um evento
-arquivado (`archived`) conta como sucesso.
-
-## Novas tentativas
-
-Um 503, um 5xx, um 429, um timeout ou um erro de conexão é reenviado, até
-`MaxAttempts` e dentro do `ctx`. A espera segue o `Retry-After` do gateway,
-limitado a 30s; sem ele, dobra a partir de 200ms até 5s.
-
-**Reenviar não duplica.** O JSON é montado uma vez e todas as tentativas enviam
-os mesmos bytes, e o gateway identifica a linha pelo conteúdo do registro: a
-mesma entrada é a mesma linha.
-
-## Logs
-
-Um envio que falha gera **uma** linha em `Config.Logger`, em nível `ERROR`
-(`WARN` quando o contexto foi cancelado), com `table`, `status`, `attempts` e
-`reason`. Nunca o registro, nunca a chave. As novas tentativas saem em `DEBUG`;
-um envio bem-sucedido não gera log.
-
-## Onde roda
-
-O gateway é interno ao cluster. Um produtor fora dele precisa de acesso de rede
-combinado antes.
-
-## Moving off zarv-data-api's /v1/ingestion
-
-A producer that still builds the old envelope keeps its fields and sends it through a `LegacyEvent`; the table and the operation come out as the data-api made them:
+A producer that still builds the old envelope of zarv-data-api's `/v1/ingestion` keeps its fields
+and sends them through a `LegacyEvent`; the table and the operation come out as the data-api made
+them:
 
 ```go
 ev, err := ingestion.LegacyEvent{
-	Domain: "id", Service: "verification", Operation: "create",
-	Data: record, Metadata: meta,
+    Domain: "id", Service: "verification", Operation: "create",
+    Data: record, Metadata: meta,
 }.Event()
-if err != nil { /* ErrInvalidEvent: no table can be named */ }
+if err != nil {
+    // ErrInvalidEvent: no table can be named
+}
 err = client.Send(ctx, ev)
 ```
+
+## Configuration
+
+| Name | Meaning | Default |
+|---|---|---|
+| `ZARV_INGESTION_URL` / `Config.URL` | Base URL of the gateway, `http` or `https`. Required. With no path (or `/`), `/v1/ingestion` is used; a given path is used as it is | None (`New` fails) |
+| `ZARV_INGESTION_KEY` / `Config.Key` | Bearer key, only for a gateway that asks for one | Empty: no `Authorization` header is sent |
+| `Config.HTTPClient` | Client that sends the requests | A client with a 30s timeout |
+| `Config.Logger` | Receives failed sends | `slog.Default()` |
+| `Config.MaxAttempts` | Tries per send, the first included. Negative is invalid | 4 |
+
+A `Config` field, when set, wins over its variable. `New` fails at startup when the URL is missing
+or is not an absolute `http(s)` URL with a host; the message names the variable and never shows
+the value (a URL can carry credentials).
+
+## API
+
+| Name | What it does |
+|---|---|
+| `New(Config) (*Client, error)` | Builds a client from the config and the environment |
+| `(*Client).Send(ctx, Event) error` | Sends one event; returns once it is accepted or refused |
+| `Event` | The gateway's body, field by field (table below) |
+| `LegacyEvent` and `Event()` | The old data-api envelope, converted to an `Event` |
+| `ErrInvalidConfig`, `ErrInvalidEvent` | Wrapped by `New` and `Send` for a bad config or event |
+| `ErrRefused`, `*RefusedError` | The gateway refused the event; carries `Table`, `Status`, `Reason` |
+| `ErrUnavailable`, `*UnavailableError` | Attempts spent; carries `Table`, `Attempts`, `Status`, `Err` |
+
+`Event` fields:
+
+| Field | JSON | Meaning |
+|---|---|---|
+| `TableName` | `table_name` | Destination `bronze` table. Required |
+| `Data` | `data` | The record. Required (a nil map is invalid) |
+| `Operation` | `operation` | `INSERT`, `UPDATE` or `DELETE`. Empty means `INSERT` (the gateway's default) |
+| `Description` | `description` | Free text, stored with the row |
+| `UniqueKey` | `unique_key` | Field of `Data` that identifies the record. Empty uses the gateway's default |
+
+Full reference on [pkg.go.dev](https://pkg.go.dev/github.com/zarvhq/zarv-go/pkg/ingestion).
+
+## Behavior
+
+Errors `Send` returns:
+
+| Error | When | Send again? |
+|---|---|---|
+| `ErrInvalidEvent` | No `TableName` or no `Data`, or `Data` does not encode as JSON; nothing was sent | No, fix the event |
+| `*RefusedError` (`ErrRefused`) | Any answer that is not 2xx, 429 or 5xx (for example 400, 401, 413), or a 202/200 whose body lists rejected events. Carries `Status` and `Reason`, the gateway's own words | No |
+| `*UnavailableError` (`ErrUnavailable`) | 5xx, 429 or a network error on every attempt. Carries `Attempts`, the last `Status` and the last network error (`Unwrap`) | Yes, later |
+| error of `ctx` | The context was canceled or expired | The caller decides |
+
+- Only `TableName` and `Data` are checked before sending. The gateway judges the table name and
+  the operation: a name outside the stream's pattern comes back as a refusal with the reason. The
+  caller's `Data` is never modified.
+- **A 202 is not always a success.** The gateway accepts the request and may refuse the event
+  inside it; `Send` reads the body and returns the refusal as an error. An `archived` event counts
+  as a success, and so does a 2xx body that does not parse.
+- **Retries.** A 5xx, a 429, a timeout or a connection error is retried, up to `MaxAttempts` and
+  within `ctx`. The wait follows the gateway's `Retry-After` (seconds), capped at 30s; without it,
+  the wait doubles from 200ms up to 5s.
+- **Sending again does not duplicate.** The JSON is built once and every attempt sends the same
+  bytes, and the gateway identifies the row by the content of the record: the same entry is the
+  same row.
+- **Logs.** A failed send writes one line to `Config.Logger`, level `ERROR` (`WARN` when the
+  context was canceled), with `table`, `status`, `attempts` and `reason`. Never the record, never
+  the key. Retries are logged at `DEBUG`; a successful send logs nothing.
+- `LegacyEvent.Event()` names the table `<domain>_<service>`, lower-cased and normalized to
+  `[a-z0-9_]`; `id/providers` becomes `id_providers_<metadata.provider>_<metadata.path>`.
+  `CREATE`, `REPLACE` and `UPSERT` become `INSERT`, `UPDATE` and `UPDATE`; any other operation goes
+  as sent. `Metadata`, when not nil, is stored in `Data` under `event_metadata`.
+- A `*Client` is safe for concurrent use.

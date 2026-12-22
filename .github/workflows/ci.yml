@@ -33,6 +33,9 @@ jobs:
       - name: Verify dependencies
         run: go mod verify
 
+      - name: Package READMEs
+        run: ./scripts/check-docs.sh
+
       - name: gofmt
         run: |
           unformatted=$(gofmt -s -l .)
