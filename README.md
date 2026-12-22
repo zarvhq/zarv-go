@@ -65,6 +65,29 @@ import "github.com/zarvhq/zarv-go/pkg/ingestion"
 
 **[📖 Ver documentação completa →](pkg/ingestion/README.md)**
 
+### Cache (Redis and Memcached)
+
+One client per store, one contract between them.
+
+```go
+import (
+    "github.com/zarvhq/zarv-go/pkg/cache"
+    "github.com/zarvhq/zarv-go/pkg/redis"
+)
+
+rdb, err := redis.New(redis.FromEnv()) // *redis.Client of go-redis, TLS and AUTH set up
+if err != nil {
+    // fatal, or log and run without a cache: the caller decides
+}
+c := cache.BestEffort(redis.NewCache(rdb, "billing:"), nil) // an outage reads as a miss
+```
+
+- `pkg/redis`: `Config` and `FromEnv` (`REDIS_URL`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_TLS`, `REDIS_TLS_CA`, `REDIS_TLS_REJECT_UNAUTHORIZED`), short timeouts and a sized pool by default, a bad CA PEM refused instead of downgraded, errors that never carry the URL or password. `New` returns the go-redis client itself, so scripts, pub/sub and pipelines keep working.
+- `pkg/memcache`: `FromEnv` (`MEMCACHED_ADDRS`), a key prefix (the instance is shared), keys kept inside Memcached's rules (long or spaced keys are hashed) and TTLs converted the way Memcached reads them.
+- `pkg/cache`: the `Cache` contract (`Get`, `Set`, `Add`, `Delete`; JSON values, a TTL on every entry), `BestEffort` to fail open, and `Memory` for tests and single-pod fallbacks.
+
+---
+
 ### National id (CPF and CNPJ)
 
 ```go
