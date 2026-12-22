@@ -37,6 +37,10 @@ Import only the packages you need; each one is independent and brings only its o
 | [`pkg/audit`](pkg/audit/README.md) | Schema-v2 audit events published to Pub/Sub, with PII masking |
 | [`pkg/ingestion`](pkg/ingestion/README.md) | Event delivery to the ingestion gateway, with safe retries |
 | [`pkg/nationalid`](pkg/nationalid/README.md) | CPF and CNPJ validation, alphanumeric CNPJ included |
+| [`pkg/vehicleid`](pkg/vehicleid/README.md) | License plate, VIN and Renavam validation |
+| [`pkg/contact`](pkg/contact/README.md) | Brazilian phone and e-mail validation |
+| [`pkg/pixkey`](pkg/pixkey/README.md) | Pix key classification and validation |
+| [`pkg/place`](pkg/place/README.md) | Brazilian postal code and coordinate validation |
 
 The GCP packages share their authentication and configuration notes in [docs/gcp.md](docs/gcp.md).
 

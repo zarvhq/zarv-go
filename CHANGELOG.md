@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Authorization` is sent
 
 ### Added
+- `pkg/vehicleid`: `Parse` recognizes and validates a license plate (old or Mercosur spelling, fifth character A to J), a VIN (17 characters, no I, O or Q) or a Renavam (check digit) and returns the canonical form; `CheckDigitValid` reports a VIN's check digit without refusing it
+- `pkg/contact`: `Phone` validates a Brazilian number (area code in service, ninth digit) and returns it in E.164; `Email` validates the shape of an address
+- `pkg/pixkey`: `Parse` classifies and validates a Pix key (CPF, CNPJ, phone, e-mail or random key)
+- `pkg/place`: `PostalCode` validates a CEP and `ValidCoordinates` a latitude and longitude
 - `pkg/ingestion`: `LegacyEvent` is the envelope producers sent to zarv-data-api's `/v1/ingestion` (domain, service, metadata beside the record); `Event()` turns it into the gateway's event exactly as the data-api did (table `<domain>_<service>` normalised, `id/providers` split by `metadata.provider` and `metadata.path`, CREATE/REPLACE/UPSERT translated, metadata kept as `event_metadata`), so a producer that leaves the data-api lands its rows in the same tables
 - `pkg/ingestion`: client for the ingestion gateway. `New` validates
   `ZARV_INGESTION_URL` and `ZARV_INGESTION_KEY`; `Send` posts the gateway's
