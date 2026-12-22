@@ -9,8 +9,10 @@ require (
 	cloud.google.com/go/storage v1.71.1
 	github.com/alicebob/miniredis/v2 v2.41.0
 	github.com/bradfitz/gomemcache v0.0.0-20260422231931-4d751bb6e37c
+	github.com/nyaruka/phonenumbers v1.8.1
 	github.com/paemuri/brdoc/v3 v3.0.9
 	github.com/redis/go-redis/v9 v9.24.1
+	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/api v0.319.0
@@ -60,7 +62,6 @@ require (
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.uber.org/atomic v1.12.0 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
