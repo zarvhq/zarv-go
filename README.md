@@ -1,140 +1,81 @@
-# Zarv Go
+<h1 align="center">zarv-go</h1>
 
-[![CI](https://github.com/zarvhq/zarv-go/actions/workflows/ci.yml/badge.svg)](https://github.com/zarvhq/zarv-go/actions/workflows/ci.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/zarvhq/zarv-go)](https://goreportcard.com/report/github.com/zarvhq/zarv-go)
-[![GoDoc](https://pkg.go.dev/badge/github.com/zarvhq/zarv-go)](https://pkg.go.dev/github.com/zarvhq/zarv-go)
+<p align="center">
+  The Go packages Zarv services share: cache clients, GCP clients, audit events, data ingestion and document validation.
+</p>
 
-Biblioteca de módulos compartilhados em Go para projetos Zarv.
-
-## 📦 Instalação
-
-```bash
-go get github.com/zarvhq/zarv-go
-```
-
-## 📚 Documentação
-
-### ☁️ [Google Cloud Platform (GCP)](docs/gcp.md)
-
-Clientes para serviços do Google Cloud Platform.
-
-**Pacotes disponíveis:**
-
-#### GCS (Google Cloud Storage)
-```go
-import "github.com/zarvhq/zarv-go/pkg/gcp/gcs"
-```
-Upload/download de objetos e geração de signed URLs.
-
-#### Document AI
-```go
-import "github.com/zarvhq/zarv-go/pkg/gcp/documentai"
-```
-Processamento de documentos com IA.
-
-#### Pub/Sub
-```go
-import "github.com/zarvhq/zarv-go/pkg/gcp/pubsub"
-```
-Publicação e consumo de mensagens em tópicos e subscriptions.
-
-**Funcionalidades:**
-- Suporte a Workload Identity
-- Graceful shutdown
-- Processamento concorrente
-- Serialização automática JSON
-- Panic recovery
-
-**[📖 Ver documentação completa →](docs/gcp.md)**
+<p align="center">
+  <a href="https://github.com/zarvhq/zarv-go/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zarvhq/zarv-go/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://pkg.go.dev/github.com/zarvhq/zarv-go"><img alt="Go Reference" src="https://pkg.go.dev/badge/github.com/zarvhq/zarv-go.svg"></a>
+  <a href="https://github.com/zarvhq/zarv-go/releases"><img alt="Release" src="https://img.shields.io/github/v/release/zarvhq/zarv-go?sort=semver"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/zarvhq/zarv-go"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/zarvhq/zarv-go"></a>
+</p>
 
 ---
 
-### 📥 [Ingestion](pkg/ingestion/README.md)
+## Install
 
-Envio de eventos ao gateway de ingestão, que grava cada um na sua tabela `bronze`.
-
-```go
-import "github.com/zarvhq/zarv-go/pkg/ingestion"
+```bash
+go get github.com/zarvhq/zarv-go@latest
 ```
 
-**Funcionalidades:**
-- Configuração por `ZARV_INGESTION_URL` e `ZARV_INGESTION_KEY`, validada na partida
-- Novas tentativas seguras, respeitando `Retry-After`
-- Recusas do gateway como erros tipados, inclusive dentro de um 202
-- Uma linha de log por falha, sem registro nem chave
+Import only the packages you need; each one is independent and brings only its own dependencies.
 
-**[📖 Ver documentação completa →](pkg/ingestion/README.md)**
+## Packages
 
-### Cache (Redis and Memcached)
+| Package | What it is for |
+|---|---|
+| [`pkg/redis`](pkg/redis/README.md) | The go-redis client with TLS, AUTH, short timeouts and a sized pool set up from the environment; a cache, a lock and time-window counters on top |
+| [`pkg/redis/redistest`](pkg/redis/redistest/README.md) | An in-memory Redis for tests |
+| [`pkg/memcache`](pkg/memcache/README.md) | The Memcached client, with the same cache contract as Redis |
+| [`pkg/cache`](pkg/cache/README.md) | The shared `Cache` contract, a key convention, cache-aside with one load per key, and an in-memory cache |
+| [`pkg/gcp/pubsub`](pkg/gcp/pubsub/README.md) | Publish to and consume from Pub/Sub with graceful shutdown and panic recovery |
+| [`pkg/gcp/gcs`](pkg/gcp/gcs/README.md) | Cloud Storage objects and signed URLs |
+| [`pkg/gcp/documentai`](pkg/gcp/documentai/README.md) | Document AI processing |
+| [`pkg/gcp/metrics`](pkg/gcp/metrics/README.md) | Cloud Monitoring custom metrics |
+| [`pkg/audit`](pkg/audit/README.md) | Schema-v2 audit events published to Pub/Sub, with PII masking |
+| [`pkg/ingestion`](pkg/ingestion/README.md) | Event delivery to the ingestion gateway, with safe retries |
+| [`pkg/nationalid`](pkg/nationalid/README.md) | CPF and CNPJ validation, alphanumeric CNPJ included |
 
-One client per store, one contract between them.
+The GCP packages share their authentication and configuration notes in [docs/gcp.md](docs/gcp.md).
+
+## A taste
+
+A cache that fails open, one load per key, and keys no other service can collide with:
 
 ```go
-import (
-    "github.com/zarvhq/zarv-go/pkg/cache"
-    "github.com/zarvhq/zarv-go/pkg/redis"
-)
-
-rdb, err := redis.New(redis.FromEnv()) // *redis.Client of go-redis, TLS and AUTH set up
+rdb, err := redis.New(redis.FromEnv()) // TLS and AUTH from REDIS_* variables
 if err != nil {
-    // fatal, or log and run without a cache: the caller decides
+    log.Fatal(err) // or log it and run without a cache: the service decides
 }
-c := cache.BestEffort(redis.NewCache(rdb, "billing:"), nil) // an outage reads as a miss
+
+keys := cache.NewKeys("orders") // every key starts with "orders:"
+store := cache.BestEffort(redis.NewCache(rdb, keys.Prefix()), nil, cache.WithOnError(countCacheError))
+group := cache.NewGroup(store)
+
+price, err := cache.Remember(ctx, group, keys.Key("price", sku),
+    func(ctx context.Context) (Price, time.Duration, error) {
+        p, err := loadPrice(ctx, sku)
+        return p, 24 * time.Hour, err // the loader chooses how long to keep it
+    })
 ```
 
-- `pkg/redis`: `Config` and `FromEnv` (`REDIS_URL`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_TLS`, `REDIS_TLS_CA`, `REDIS_TLS_REJECT_UNAUTHORIZED`), short timeouts and a sized pool by default, a bad CA PEM refused instead of downgraded, errors that never carry the URL or password. `New` returns the go-redis client itself, so scripts, pub/sub and pipelines keep working.
-- `pkg/memcache`: `FromEnv` (`MEMCACHED_ADDRS`), a key prefix (the instance is shared), keys kept inside Memcached's rules (long or spaced keys are hashed) and TTLs converted the way Memcached reads them.
-- `pkg/cache`: the `Cache` contract (`Get`, `Set`, `Add`, `Delete`; JSON values, a TTL on every entry), `BestEffort` to fail open, and `Memory` for tests and single-pod fallbacks.
+## Principles
 
----
+- **Small contracts, explicit decisions.** A package returns an error and lets the service choose to stop, degrade or retry. Nothing here exits the process or swallows a failure the caller needs.
+- **Safe by default.** TLS is verified, a bad CA is refused instead of downgraded, timeouts are short, and an error never carries a password or a URL.
+- **No surprises in shared infrastructure.** Keys carry a service prefix, every entry has a TTL, and personal data never appears in a key.
+- **Documented behavior.** Every package has a README with the same sections, checked in CI: see [the template](docs/package-readme-template.md).
 
-### National id (CPF and CNPJ)
+## Versioning
 
-```go
-import "github.com/zarvhq/zarv-go/pkg/nationalid"
+[Semantic Versioning](https://semver.org/). Releases are signed tags of the form `vMAJOR.MINOR.PATCH` cut from `main`; the [release workflow](.github/workflows/release.yml) validates the tag, runs the tests and publishes the release. See the [tags](https://github.com/zarvhq/zarv-go/tags) for what is available.
 
-doc, kind, err := nationalid.Parse("12.ABC.345/01DE-35") // "12ABC34501DE35", nationalid.Company, nil
-```
+## Contributing
 
-Validates a CPF or a CNPJ with the Receita Federal's check digits, the alphanumeric CNPJ included,
-and returns it without mask and in upper case. Every service validates through this package, so
-they all accept and refuse the same documents. `IsCPF`, `IsCNPJ`, `IsValid` and `Normalize` cover
-the cases that do not need the parsed value.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: branch and commit conventions, the checks a pull request must pass (`make ci`) and how to document a package.
 
-## 🤝 Contribuindo
+## License
 
-1. Faça um fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/nova-feature`)
-3. Commit suas mudanças (`git commit -am 'Adiciona nova feature'`)
-4. Push para a branch (`git push origin feature/nova-feature`)
-5. Abra um Pull Request
-
-## 📝 Versionamento
-
-Este projeto segue o [Semantic Versioning](https://semver.org/). Para as versões disponíveis, veja as [tags neste repositório](https://github.com/zarvhq/zarv-go/tags).
-
-### Publicando uma nova versão
-
-Para criar uma nova release:
-
-```bash
-# Criar e enviar uma tag seguindo semantic versioning
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-O GitHub Actions automaticamente:
-- Valida o formato da tag
-- Executa os testes
-- Cria a release no GitHub
-- Publica o módulo
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
-## 🔗 Links
-
-- [Documentação Go](https://pkg.go.dev/github.com/zarvhq/zarv-go)
-- [Issues](https://github.com/zarvhq/zarv-go/issues)
-- [Pull Requests](https://github.com/zarvhq/zarv-go/pulls)
+MIT. See [LICENSE](LICENSE).

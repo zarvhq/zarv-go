@@ -1,132 +1,14 @@
-# GCP Package
+# GCP packages
 
-Pacote com clientes para serviços do Google Cloud Platform.
+Clients for Google Cloud Platform services. Each package has its own README with usage, configuration and behavior; the cross-cutting guide is [docs/gcp.md](../../docs/gcp.md).
 
-## 📦 Submódulos
+| Package | Import path | Purpose | README |
+|---|---|---|---|
+| `gcs` | `github.com/zarvhq/zarv-go/pkg/gcp/gcs` | Cloud Storage objects and signed URLs. | [gcs](gcs/README.md) |
+| `documentai` | `github.com/zarvhq/zarv-go/pkg/gcp/documentai` | Document AI processing of a document. | [documentai](documentai/README.md) |
+| `pubsub` | `github.com/zarvhq/zarv-go/pkg/gcp/pubsub` | Pub/Sub topics, publishers and subscribers. | [pubsub](pubsub/README.md) |
+| `metrics` | `github.com/zarvhq/zarv-go/pkg/gcp/metrics` | Custom metrics in Cloud Monitoring. | [metrics](metrics/README.md) |
 
-### GCS (Google Cloud Storage)
+## Authentication
 
-Cliente para interagir com Google Cloud Storage.
-
-#### Instalação
-
-```go
-import "github.com/zarvhq/zarv-go/pkg/gcp/gcs"
-```
-
-#### Uso
-
-```go
-package main
-
-import (
-    "context"
-    "github.com/zarvhq/zarv-go/pkg/gcp/gcs"
-)
-
-func main() {
-    ctx := context.Background()
-    
-    // Configuração
-    cfg := &gcs.Cfg{
-        BucketName:      "my-bucket",
-        DatalakeBucket:  "datalake-bucket",
-        CredentialsJSON: nil, // Usa Workload Identity se nil
-        Local:           false,
-    }
-    
-    // Criar cliente
-    client, err := gcs.NewClient(ctx, cfg)
-    if err != nil {
-        panic(err)
-    }
-    
-    // Upload de arquivo
-    err = client.PutObject("path/file.txt", "text/plain", "", []byte("content"))
-    if err != nil {
-        panic(err)
-    }
-    
-    // Download de arquivo
-    data, err := client.GetObject("path/file.txt")
-    if err != nil {
-        panic(err)
-    }
-    
-    // Download com content type
-    data, contentType, err := client.GetObjectWithContentType("path/file.txt")
-    if err != nil {
-        panic(err)
-    }
-}
-```
-
-### Document AI
-
-Cliente para processar documentos com Google Cloud Document AI.
-
-#### Instalação
-
-```go
-import "github.com/zarvhq/zarv-go/pkg/gcp/documentai"
-```
-
-#### Uso
-
-```go
-package main
-
-import (
-    "context"
-    "github.com/zarvhq/zarv-go/pkg/gcp/documentai"
-)
-
-func main() {
-    ctx := context.Background()
-    
-    cfg := &documentai.Cfg{
-        ProjectID:       "my-project",
-        Location:        "us",
-        CredentialsJSON: nil, // Usa Workload Identity se nil
-    }
-    
-    client, err := documentai.NewClient(ctx, cfg)
-    if err != nil {
-        panic(err)
-    }
-    
-    // Processar documento
-    doc, err := client.ProcessDocument(
-        ctx,
-        fileBytes,
-        "application/pdf",
-        "processor-id",
-    )
-    if err != nil {
-        panic(err)
-    }
-}
-```
-
-## 🔧 Desenvolvimento Local
-
-Para desenvolvimento local com fake-gcs-server:
-
-```go
-cfg := &gcs.Cfg{
-    BucketName: "local-bucket",
-    Endpoint:   "http://localhost:4443",
-    Local:      true,
-}
-```
-
-## 🔐 Autenticação
-
-Por padrão, os clientes usam **Workload Identity** no GKE. Para usar credenciais JSON:
-
-```go
-cfg := &gcs.Cfg{
-    BucketName:      "my-bucket",
-    CredentialsJSON: []byte(`{"type": "service_account", ...}`),
-}
-```
+By default every client uses Application Default Credentials, which is **Workload Identity** on GKE: no key file is needed. To use a service account key instead, set `CredentialsJSON` in the package's `Cfg`. `pubsub` can also impersonate a service account with `ImpersonateServiceAccount`.
