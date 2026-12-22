@@ -23,6 +23,17 @@ func TestOptionsFromHostAndPort(t *testing.T) {
 	if o.DialTimeout != DefaultDialTimeout || o.PoolSize != DefaultPoolSize || o.MinIdleConns != DefaultMinIdleConns {
 		t.Fatalf("defaults not applied: %+v", o)
 	}
+}
+
+func TestOptionsResilienceDefaults(t *testing.T) {
+	o, _ := Config{Host: "h"}.Options()
+	if o.MaxRetries != 1 || !o.ContextTimeoutEnabled || o.ConnMaxIdleTime != 5*time.Minute || o.ConnMaxLifetime != time.Hour {
+		t.Fatalf("resilience defaults not applied: %+v", o)
+	}
+	o, _ = Config{Host: "h", MaxRetries: -1, MaxActiveConns: 50}.Options()
+	if o.MaxRetries != -1 || o.MaxActiveConns != 50 {
+		t.Fatalf("retries must be switchable off: %+v", o)
+	}
 	o, _ = Config{Host: "h"}.Options()
 	if o.Addr != "h:6379" {
 		t.Fatalf("default port: %s", o.Addr)

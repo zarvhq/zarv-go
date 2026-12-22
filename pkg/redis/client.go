@@ -33,7 +33,7 @@ func New(cfg Config) (*goredis.Client, error) {
 }
 
 // NewCache returns a cache.Cache over rdb. Every key is stored under prefix: a Memorystore
-// instance is shared by many services, so a prefix per service ("billing:") keeps them apart.
+// instance is shared by many services, so a prefix per service ("orders:") keeps them apart.
 func NewCache(rdb *goredis.Client, prefix string) cache.Cache {
 	return &redisCache{rdb: rdb, prefix: prefix}
 }

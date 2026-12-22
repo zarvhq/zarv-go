@@ -32,7 +32,7 @@ const (
 type Config struct {
 	// Addrs are host:port entries; the client spreads keys across them.
 	Addrs []string
-	// Prefix namespaces every key ("payments:"): the instance is shared across services.
+	// Prefix namespaces every key ("orders:"): the instance is shared across services.
 	Prefix string
 	// Timeout is the socket timeout (default 200ms: a cache that is slow is a miss).
 	Timeout time.Duration

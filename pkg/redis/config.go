@@ -27,6 +27,14 @@ const (
 	DefaultWriteTimeout = 500 * time.Millisecond
 	DefaultPoolSize     = 20
 	DefaultMinIdleConns = 2
+	// One retry covers the usual failure, an idle connection the network dropped;
+	// go-redis's own default of three would stall a request path for seconds when Redis is down.
+	DefaultMaxRetries = 1
+	// Idle connections are closed after 5 minutes and recycled after an hour, as every
+	// Zarv Postgres pool does: a firewall or conntrack entry that expired first would
+	// otherwise fail the next command on that connection.
+	DefaultConnMaxIdleTime = 5 * time.Minute
+	DefaultConnMaxLifetime = time.Hour
 )
 
 // Config describes one Redis endpoint. The zero value of every tuning field means the
@@ -52,12 +60,21 @@ type Config struct {
 	// (REDIS_TLS_REJECT_UNAUTHORIZED=false): a missing or misspelled setting stays secure.
 	InsecureSkipVerify bool
 
-	PoolSize     int
-	MinIdleConns int
-	DialTimeout  time.Duration
-	ReadTimeout  time.Duration
-	WriteTimeout time.Duration
-	PoolTimeout  time.Duration
+	// PoolSize is the connection ceiling per pod (default 20). A service with many concurrent
+	// commands raises it: a service handling thousands of messages in flight needs about 100, because a pool
+	// that is too small queues every command behind PoolTimeout. MaxActiveConns caps the total
+	// including bursts (0 = no cap).
+	PoolSize       int
+	MinIdleConns   int
+	MaxActiveConns int
+	// MaxRetries is the retries per command: 0 means the default (1), -1 turns them off.
+	MaxRetries      int
+	DialTimeout     time.Duration
+	ReadTimeout     time.Duration
+	WriteTimeout    time.Duration
+	PoolTimeout     time.Duration
+	ConnMaxIdleTime time.Duration
+	ConnMaxLifetime time.Duration
 }
 
 // Enabled reports whether the config names an endpoint: a service with no REDIS_HOST
@@ -113,6 +130,15 @@ func (c Config) Options() (*goredis.Options, error) {
 	o.WriteTimeout = orDuration(c.WriteTimeout, DefaultWriteTimeout)
 	o.PoolSize = orInt(c.PoolSize, DefaultPoolSize)
 	o.MinIdleConns = orInt(c.MinIdleConns, DefaultMinIdleConns)
+	o.MaxActiveConns = c.MaxActiveConns
+	o.MaxRetries = orInt(c.MaxRetries, DefaultMaxRetries) // go-redis reads -1 as "off"
+	if c.MaxRetries < 0 {
+		o.MaxRetries = -1
+	}
+	o.ConnMaxIdleTime = orDuration(c.ConnMaxIdleTime, DefaultConnMaxIdleTime)
+	o.ConnMaxLifetime = orDuration(c.ConnMaxLifetime, DefaultConnMaxLifetime)
+	// The caller's context deadline bounds the socket too: go-redis ignores it otherwise.
+	o.ContextTimeoutEnabled = true
 	if c.PoolTimeout > 0 {
 		o.PoolTimeout = c.PoolTimeout
 	}
