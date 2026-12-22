@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-22
+
+### Added
+- `pkg/contact`: `ParsePhone(raw, region)` validates a phone of any country with libphonenumber metadata and returns E.164 (a `+` or `00` prefix wins over the region; `ErrNeedsRegion`, `ErrInvalidRegion`); `PhoneRegion` returns the region of an E.164 number; `Email` converts a Unicode domain to punycode; `Phone` is deprecated in favor of `ParsePhone` (still Brazil-only for `pkg/pixkey`)
+
 ### Changed
 - **Breaking** `pkg/ingestion`: `New` fails with `ErrInvalidConfig` when neither
   `Config.URL` nor `ZARV_INGESTION_URL` is set. The package carries no gateway

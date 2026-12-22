@@ -38,7 +38,7 @@ Import only the packages you need; each one is independent and brings only its o
 | [`pkg/ingestion`](pkg/ingestion/README.md) | Event delivery to the ingestion gateway, with safe retries |
 | [`pkg/nationalid`](pkg/nationalid/README.md) | CPF and CNPJ validation, alphanumeric CNPJ included |
 | [`pkg/vehicleid`](pkg/vehicleid/README.md) | License plate, VIN and Renavam validation |
-| [`pkg/contact`](pkg/contact/README.md) | Brazilian phone and e-mail validation |
+| [`pkg/contact`](pkg/contact/README.md) | Phone (any country, E.164) and e-mail validation and canonicalization |
 | [`pkg/pixkey`](pkg/pixkey/README.md) | Pix key classification and validation |
 | [`pkg/place`](pkg/place/README.md) | Brazilian postal code and coordinate validation |
 
