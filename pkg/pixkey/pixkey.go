@@ -43,7 +43,7 @@ func Parse(raw string) (string, Kind, error) {
 		}
 		return d, CNPJ, nil
 	}
-	if p, err := contact.Phone(s); err == nil {
+	if p, err := contact.Phone(s); err == nil { //nolint:staticcheck // Pix phone keys are Brazil-only by spec
 		return p, Phone, nil
 	}
 	if e, err := contact.Email(s); err == nil && len(e) <= maxEmailLen {
