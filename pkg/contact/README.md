@@ -76,6 +76,19 @@ Full reference on [pkg.go.dev](https://pkg.go.dev/github.com/zarvhq/zarv-go/pkg/
   personal data.
 - Pure functions with no state: safe for concurrent use.
 
+## Test cases for other languages
+
+`testdata/phone-cases.json` is the contract for implementations in other languages (the TypeScript
+consumers, such as `@zarvhq/web-ui`, fetch it by release tag). It is an array of
+`{"name", "input", "region", "e164", "error"}`: `e164` is the expected result, empty when `error`
+is set; `error` is `""`, `needs_region`, `invalid_region` or `invalid_phone`. These are codes, not
+sentences: each client words them from its own translations. `TestPhoneCases` checks every case
+against `ParsePhone` and fails on a duplicate `name`.
+
+To extend it, add an object with a unique `name`, run `go test ./pkg/contact` and read the failure
+for what `ParsePhone` returns; fill `e164` and `error` from that, never by hand. A change to an
+existing case is a change of behavior: note it in the CHANGELOG so consumers update their copy.
+
 ## Testing
 
 ```sh

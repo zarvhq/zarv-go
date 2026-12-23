@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
+### Added
+- `pkg/contact`: `testdata/phone-cases.json` publishes the canonical `ParsePhone` cases (input, region, expected E.164 or error code) for implementations in other languages; `TestPhoneCases` keeps it in step with the Go code
+
 ## [0.11.0] - 2026-12-22
 
 ### Added
