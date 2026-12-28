@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-28
+
+### Added
+- `pkg/shortid`: `New`, `Encode` and `IsValid` make and check the short ids a service shows a client in place of a counted id: a random UUID in 22 characters of an alphabet with no look-alike characters. The README has the PostgreSQL function that answers the same id, for a column default.
+
 ## [0.12.0] - 2026-12-22
 
 ### Added

@@ -41,6 +41,7 @@ Import only the packages you need; each one is independent and brings only its o
 | [`pkg/contact`](pkg/contact/README.md) | Phone (any country, E.164) and e-mail validation and canonicalization |
 | [`pkg/pixkey`](pkg/pixkey/README.md) | Pix key classification and validation |
 | [`pkg/place`](pkg/place/README.md) | Brazilian postal code and coordinate validation |
+| [`pkg/shortid`](pkg/shortid/README.md) | Short random ids (a UUID in 22 characters) for what a client names |
 
 The GCP packages share their authentication and configuration notes in [docs/gcp.md](docs/gcp.md).
 
