@@ -3,7 +3,7 @@ module github.com/zarvhq/zarv-go
 go 1.27.0
 
 require (
-	cloud.google.com/go/documentai v1.52.0
+	cloud.google.com/go/documentai v1.53.0
 	cloud.google.com/go/monitoring v1.32.0
 	cloud.google.com/go/pubsub v1.52.0
 	cloud.google.com/go/storage v1.71.1
@@ -16,7 +16,7 @@ require (
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/api v0.319.0
-	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2
+	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
