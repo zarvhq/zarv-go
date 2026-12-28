@@ -6,7 +6,7 @@ require (
 	cloud.google.com/go/documentai v1.52.0
 	cloud.google.com/go/monitoring v1.32.0
 	cloud.google.com/go/pubsub v1.52.0
-	cloud.google.com/go/storage v1.71.1
+	cloud.google.com/go/storage v1.72.0
 	github.com/alicebob/miniredis/v2 v2.41.0
 	github.com/bradfitz/gomemcache v0.0.0-20260422231931-4d751bb6e37c
 	github.com/nyaruka/phonenumbers v1.8.1
@@ -16,7 +16,7 @@ require (
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/api v0.319.0
-	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2
+	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
