@@ -61,3 +61,13 @@ None.
 | `Encode(u [16]byte) string` | Writes the 16 bytes of a UUID as an id |
 | `IsValid(s string) bool` | Whether `s` has the form of an id; says nothing of whether a record has it |
 | `Len` | The length of every id, 22 |
+
+## Behavior
+
+- An id is 22 characters, case sensitive, and never starts a meaning of its own: nothing in it
+  says when or in what order the record was made.
+- `New` reads the system's random source and panics if it has none: an id that is not random
+  must never be handed out.
+- `Encode` pads with the alphabet's first character (`2`), so every UUID gives 22 characters.
+- `IsValid` is a check of form for input from outside, before a lookup. A valid id may name
+  nothing: that is a 404, not a 400.
